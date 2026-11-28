@@ -249,30 +249,6 @@ python3 scripts/capacity-baseline.py build/linux-debug/bin/api-gate --smoke
 该结果只是测量基线，不是生产容量或性能承诺，应在目标机器和代表性流量下重新运行。
 输出结果文件及诊断日志属于本地产物，不应提交仓库。
 
-### VS Code Dev Container
-
-仓库的 `.devcontainer/` 提供独立的单容器 Linux 开发环境，不复用宿主 vcpkg，也不
-挂载 Docker socket。先安装 VS Code Dev Containers 扩展并确保 Docker 可用，再从
-WSL 中打开仓库，执行 `Dev Containers: Rebuild and Reopen in Container`。首次创建
-会以非 root `vscode` 用户运行 `scripts/install-deps.sh`，把固定版本的 vcpkg 准备到
-`/home/vscode/.local/share/apigate/vcpkg`；第一版不持久化跨重建缓存。
-
-进入容器后选择 CMake Configure Preset `linux-debug`，即可使用 CMake Tools 配置、
-构建和调试。C/C++ 扩展由 CMake Tools 提供配置，生成的
-`build/linux-debug/compile_commands.json` 可用于 IntelliSense。也可在容器终端执行：
-
-```bash
-cmake --preset linux-debug
-bash scripts/test.sh linux-debug
-bash scripts/check.sh
-```
-
-开发容器不会改变 `deploy/Dockerfile`、Compose 或生产运行镜像。退出开发容器后，宿主
-仍可使用相同 Preset 和脚本；若同一工作区的 CMake 缓存记录了另一环境的 vcpkg 路径，
-`scripts/build.sh` 会按现有逻辑刷新对应预设的缓存。容器只增加 GDB 所需的
-`SYS_PTRACE` capability，不放开 Docker socket 或其他宿主资源。容器内 `build/`
-使用可执行的临时文件系统，避免复用宿主 CMake 缓存；容器停止后需重新构建。
-
 ## 配置
 
 程序只读取下列环境变量；`.env.example` 是示例，不会自动加载。
@@ -657,27 +633,6 @@ socket、TLS、解析和 timer 开销。开始排空立即取消所有探测，�
 无效配置会在监听前失败并以非零状态退出。不要将密码或令牌写入
 `.env.example`、命令行或仓库；若自行创建 `.env`，该文件已被 Git 忽略。
 
-## Docker
-
-需要可用的 Docker Engine、Docker CLI 和 Compose 插件。Compose 默认将容器
-8080 端口映射到宿主机的 `127.0.0.1:8080`：
-
-```bash
-docker compose -f deploy/compose.yaml up --build
-```
-
-随后可用上面的 `curl` 命令验证。Compose 配置使用非 root 用户、只读根文件系统、
-移除 Linux capabilities、`no-new-privileges` 和 10 秒停止宽限期；镜像自带访问
-`/healthz` 的健康检查。以下烟雾测试会检查健康端点、运行身份、只读文件系统、
-capabilities 和信号退出，运行时也指定 `no-new-privileges`：
-
-```bash
-bash scripts/container-smoke.sh
-```
-
-该脚本只清理自己创建的临时镜像和容器。Docker 守护进程权限由本机管理员配置；
-不要仅为省去 `sudo` 就盲目加入 `docker` 组。
-
 ## WSL 与常见问题
 
 在 WSL 2 中建议使用普通 Linux 用户，并把仓库放在 Linux 文件系统内，例如
@@ -685,8 +640,7 @@ bash scripts/container-smoke.sh
 需同时保留工作树、未跟踪文件和 `.git`，核对 Git 状态后再切换；仅重新 `clone`
 不会带上未提交修改。
 
-- 端口已占用：设置 `APIGATE_LISTEN_PORT` 为其他端口。Compose 可设置
-  `APIGATE_HOST_PORT` 来改变宿主机映射端口。
+- 端口已占用：设置 `APIGATE_LISTEN_PORT` 为其他端口。
 - 首次依赖下载失败：保留缓存后重试。下载缓存默认为
   `${XDG_CACHE_HOME:-$HOME/.cache}/vcpkg/downloads`，二进制包缓存默认为
   `${XDG_CACHE_HOME:-$HOME/.cache}/vcpkg/archives`；可分别通过 `VCPKG_DOWNLOADS`
@@ -696,9 +650,6 @@ bash scripts/container-smoke.sh
   修改 XDG_CACHE_HOME 后，如需切换已有构建的默认位置，应使用 `cmake --fresh --preset ...`
   重新配置，不会自动迁移或删除旧目录。这些缓存不是完整离线镜像；清理后，后续构建
   可能需要重新联网下载或编译依赖。
-- Docker 权限不足：确认守护进程可用，以及当前用户是否有权访问 Docker socket。
-  如仅 Docker 构建网络下载超时，可在可信的 Linux 开发环境中使用
-  `APIGATE_DOCKER_BUILD_NETWORK=host bash scripts/container-smoke.sh`。
 
 架构、取舍、停止行为和测试覆盖见[设计文档](设计文档.md)。
 

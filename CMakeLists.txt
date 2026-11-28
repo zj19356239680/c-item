@@ -119,8 +119,6 @@ if(BUILD_TESTING)
                      $<TARGET_FILE:api-gate> INT)
     add_test(NAME integration.install_deps_safety
         COMMAND bash ${PROJECT_SOURCE_DIR}/tests/integration/install_deps_safety.sh)
-    add_test(NAME integration.container_smoke_safety
-        COMMAND bash ${PROJECT_SOURCE_DIR}/tests/integration/container_smoke_safety.sh)
     find_package(Python3 COMPONENTS Interpreter REQUIRED)
     add_test(NAME integration.demo_smoke
         COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tests/integration/demo_test.py
@@ -192,7 +190,6 @@ if(BUILD_TESTING)
         integration.service_lifecycle
         integration.service_lifecycle_sigint
         integration.install_deps_safety
-        integration.container_smoke_safety
         integration.http_server
         integration.http_proxy
         integration.capacity_baseline_smoke

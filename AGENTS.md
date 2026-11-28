@@ -39,7 +39,7 @@
 - 纯配置和请求映射优先写单元测试；网络、进程生命周期、信号和真实协议行为写进程集成测试。
 - 网络测试使用动态端口；所有等待都有明确超时，并通过事件、响应或进程状态同步，
   不用任意 `sleep` 代替可靠条件。
-- 测试成功、失败和超时都必须清理其创建的进程、socket、临时文件、容器和镜像，
+- 测试成功、失败和超时都必须清理其创建的进程、socket、临时文件，
   且不得删除任务范围外的资源。
 - 缺陷修复应增加能覆盖触发条件的回归测试。测试不得依赖固定机器路径、已有缓存或个人环境。
 
@@ -52,12 +52,10 @@ bash scripts/format-check.sh
 bash scripts/test.sh linux-debug
 bash scripts/check.sh
 bash scripts/test.sh linux-release
-bash scripts/container-smoke.sh
 ```
 
 - `scripts/check.sh` 是静态分析、警告即错误、ASan/UBSan 和测试的主要质量门禁。
-- 涉及发布构建或安装行为时运行 Release 测试；涉及 Dockerfile、Compose 或运行镜像时，
-  在 Docker 可用的环境执行容器烟雾测试。
+- 涉及发布构建或安装行为时运行 Release 测试。
 - 不得通过降低检查标准、删除断言、跳过校验、吞掉失败或忽略退出码来获得绿色结果。
 - 交付报告必须区分“实际执行并通过”“未执行”和“因权限、网络或工具缺失而受阻”；
   未实际运行的检查不得声称通过。
